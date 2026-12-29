@@ -74,11 +74,12 @@ struct ReleasedConfigurationFixture {
         var aiUsage = AIUsageSettings(
             reading: .remaining, showsOtherLimits: false, refreshesClaudeFromAnthropic: true,
             claudeRefreshMinutes: 15, refreshesCursor: true, cursorRefreshMinutes: 60,
-            refreshesOpenCode: true, openCodeRefreshMinutes: 30)
+            refreshesOpenCode: true, openCodeRefreshMinutes: 30,
+            refreshesAntigravity: true, antigravityRefreshMinutes: 15)
         aiUsage.blocks = BlockLayout(entries: [
             .init(block: workClaude, isShown: true), .init(block: .codex, isShown: true),
             .init(block: personalClaude, isShown: true), .init(block: .cursor, isShown: false),
-            .init(block: .openCode, isShown: true),
+            .init(block: .openCode, isShown: true), .init(block: .antigravity, isShown: true),
         ])
         aiUsage.setOptions(AIUsageBlockOptions(label: "Work", account: claude.id), for: workClaude)
         aiUsage.setOptions(AIUsageBlockOptions(label: "Personal", variant: .eachLimit), for: personalClaude)

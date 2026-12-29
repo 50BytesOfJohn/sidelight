@@ -1,6 +1,7 @@
 import Foundation
 
-/// A coding agent whose plan usage the AI Usage widget shows. Each reads the same service as its own widget.
+/// A coding agent whose plan usage the AI Usage widget shows. Codex, Claude Code and Cursor read the same service as
+/// their own widgets; OpenCode and Antigravity have usage services of their own.
 public enum AIUsageProvider: String, Codable, CaseIterable, Identifiable, Sendable {
     case codex, claudeCode, cursor, openCode, antigravity
 

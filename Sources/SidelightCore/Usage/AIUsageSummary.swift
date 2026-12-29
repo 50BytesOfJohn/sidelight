@@ -509,7 +509,7 @@ extension AIUsageSummary {
         summary.freshness = isStale ? .stale : .live
         summary.source = "agy usage"
         let hasMultipleGroups = usage.groups.count > 1
-        summary.limits = usage.groups.flatMap { group in
+        summary.limits = usage.groups.enumerated().flatMap { groupIndex, group in
             let prefix = hasMultipleGroups ? antigravityGroupPrefix(group.name) : nil
             return group.buckets.map { bucket in
                 let title = prefix.map { "\($0.title) \(bucket.windowKind.title)" } ?? bucket.windowKind.title
@@ -520,8 +520,8 @@ extension AIUsageSummary {
                     .filter { !$0.isEmpty }
                     .joined(separator: "\n")
                 return AIUsageLimit(
-                    id: "antigravity.\(bucket.id)", title: title, shortTitle: shortTitle, window: bucket.window,
-                    segments: bucket.windowKind.segments, startsWithNextMessage: true,
+                    id: "antigravity.\(groupIndex).\(bucket.id)", title: title, shortTitle: shortTitle,
+                    window: bucket.window, segments: bucket.windowKind.segments, startsWithNextMessage: true,
                     explanation: explanation.isEmpty ? nil : explanation)
             }
         }

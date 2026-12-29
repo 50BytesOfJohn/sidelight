@@ -108,7 +108,36 @@ struct AntigravityUsageTests {
                 "Gemini 5-hour", "Gemini Weekly", "Claude/GPT 5-hour", "Claude/GPT Weekly",
             ])
         #expect(summary.limits.map(\.shortTitle) == ["Gem 5h", "Gem wk", "3P 5h", "3P wk"])
-        #expect(summary.lead(at: now)?.id == "antigravity.gemini-5h")
+        #expect(summary.lead(at: now)?.id == "antigravity.0.gemini-5h")
+    }
+
+    @Test func `selects the most-used later limit as lead and keeps duplicate bucket IDs distinct across groups`() {
+        let usage = AntigravityUsage(
+            groups: [
+                AntigravityQuotaGroup(
+                    name: "Gemini Models",
+                    buckets: [
+                        AntigravityQuotaBucket(
+                            id: "5h", name: "Five Hour", windowKind: .fiveHour,
+                            window: RateLimitWindow(usedPercent: 15, resetsAt: now.addingTimeInterval(3600))),
+                        AntigravityQuotaBucket(
+                            id: "weekly", name: "Weekly", windowKind: .weekly,
+                            window: RateLimitWindow(usedPercent: 80, resetsAt: now.addingTimeInterval(86_400))),
+                    ]),
+                AntigravityQuotaGroup(
+                    name: "Claude and GPT models",
+                    buckets: [
+                        AntigravityQuotaBucket(
+                            id: "5h", name: "Five Hour", windowKind: .fiveHour,
+                            window: RateLimitWindow(usedPercent: 25, resetsAt: now.addingTimeInterval(3600)))
+                    ]),
+            ],
+            fetchedAt: now)
+        let summary = AIUsageSummary.antigravity(
+            isConnected: true, usage: usage, problem: nil, isStale: false, now: now)
+        #expect(Set(summary.limits.map(\.id)).count == 3)
+        #expect(summary.lead(at: now)?.id == "antigravity.0.weekly")
+        #expect(summary.others(at: now).count == 2)
     }
 
     @Test func `omits group prefix when only one group is reported`() throws {
@@ -157,6 +186,10 @@ struct AntigravityUsageTests {
         let defaults = AIUsageSettings()
         #expect(!defaults.refreshesAntigravity)
         #expect(defaults.antigravityRefreshMinutes == 5)
+
+        let legacy = try JSONDecoder().decode(AIUsageSettings.self, from: Data("{}".utf8))
+        #expect(!legacy.refreshesAntigravity)
+        #expect(legacy.antigravityRefreshMinutes == 5)
 
         let decoded = try JSONDecoder().decode(
             AIUsageSettings.self,
