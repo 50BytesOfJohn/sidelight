@@ -44,6 +44,7 @@ final class AppController {
             claudeCode: ClaudeCodeService(accounts: accountAccess),
             cursor: CursorService(accounts: accountAccess),
             openCodeUsage: OpenCodeUsageService(accounts: accountAccess),
+            antigravityUsage: AntigravityUsageService(accounts: accountAccess),
             nowPlaying: NowPlayingService(),
             claudeSessions: claudeSessions,
             codexSessions: codexSessions,
@@ -302,6 +303,9 @@ final class AppController {
         }
         if usage.providers.contains(.openCode) {
             environment.openCodeUsage.demand = demand.openCode
+        }
+        if usage.providers.contains(.antigravity) {
+            environment.antigravityUsage.refreshInterval = usage.antigravityRefreshMinutes.map { .seconds($0 * 60) }
         }
         for provider in AIUsageProvider.allCases {
             environment.usageService(for: provider).setRunning(usage.providers.contains(provider))

@@ -1,8 +1,9 @@
 import Foundation
 
-/// A coding agent whose plan usage the AI Usage widget shows. Each reads the same service as its own widget.
+/// A coding agent whose plan usage the AI Usage widget shows. Codex, Claude Code and Cursor read the same service as
+/// their own widgets; OpenCode and Antigravity have usage services of their own.
 public enum AIUsageProvider: String, Codable, CaseIterable, Identifiable, Sendable {
-    case codex, claudeCode, cursor, openCode
+    case codex, claudeCode, cursor, openCode, antigravity
 
     public var id: Self { self }
 
@@ -13,6 +14,7 @@ public enum AIUsageProvider: String, Codable, CaseIterable, Identifiable, Sendab
         case .claudeCode: .claudeCode
         case .cursor: .cursor
         case .openCode: .openCode
+        case .antigravity: .antigravity
         }
     }
 
@@ -60,6 +62,8 @@ public struct AIUsageBlock: WidgetBlockKind, Identifiable {
     public static let cursor = AIUsageBlock(.cursor, uuid: UUID(uuidString: "6F1C2D3E-7A8B-4C9D-8E0F-A1B2C3D40003")!)
     public static let openCode = AIUsageBlock(
         .openCode, uuid: UUID(uuidString: "6F1C2D3E-7A8B-4C9D-8E0F-A1B2C3D40004")!)
+    public static let antigravity = AIUsageBlock(
+        .antigravity, uuid: UUID(uuidString: "6F1C2D3E-7A8B-4C9D-8E0F-A1B2C3D40005")!)
 }
 
 /// How one block lays out its agent's limits.
@@ -147,16 +151,22 @@ public struct AIUsageSettings: Codable, Hashable, Sendable {
     /// no usage on this Mac, so its blocks ask to be connected until this is on.
     public var refreshesOpenCode = false
     public var openCodeRefreshMinutes = 5
+    /// Run `agy usage --json` every ``antigravityRefreshMinutes`` for your Google Antigravity quotas.
+    public var refreshesAntigravity = false
+    public var antigravityRefreshMinutes = 5
 
     /// Go's shortest window is 5 hours, so a few minutes is plenty.
     public static let openCodeRefreshMinuteChoices = [2, 5, 15, 30]
+    /// Antigravity's shortest window is 5 hours, so a few minutes is plenty.
+    public static let antigravityRefreshMinuteChoices = [2, 5, 15, 30]
 
     /// `blocks` shown in that order, each with its `options`.
     public init(
         blocks: [AIUsageBlock] = AIUsagePreset.everyAgent.blocks, options: [AIUsageBlock: AIUsageBlockOptions] = [:],
         reading: UsageReading = .used, showsOtherLimits: Bool = true, refreshesClaudeFromAnthropic: Bool = false,
         claudeRefreshMinutes: Int = 5, refreshesCursor: Bool = false, cursorRefreshMinutes: Int = 15,
-        refreshesOpenCode: Bool = false, openCodeRefreshMinutes: Int = 5
+        refreshesOpenCode: Bool = false, openCodeRefreshMinutes: Int = 5,
+        refreshesAntigravity: Bool = false, antigravityRefreshMinutes: Int = 5
     ) {
         self.blocks = BlockLayout(shown: blocks)
         self.reading = reading
@@ -167,6 +177,8 @@ public struct AIUsageSettings: Codable, Hashable, Sendable {
         self.cursorRefreshMinutes = cursorRefreshMinutes
         self.refreshesOpenCode = refreshesOpenCode
         self.openCodeRefreshMinutes = openCodeRefreshMinutes
+        self.refreshesAntigravity = refreshesAntigravity
+        self.antigravityRefreshMinutes = antigravityRefreshMinutes
         for (block, options) in options { setOptions(options, for: block) }
     }
 
@@ -194,6 +206,10 @@ public struct AIUsageSettings: Codable, Hashable, Sendable {
         refreshesOpenCode = try container.decode(.refreshesOpenCode, or: defaults.refreshesOpenCode)
         openCodeRefreshMinutes = try container.decode(.openCodeRefreshMinutes, or: defaults.openCodeRefreshMinutes)
             .clamped(to: UsageRefresh.minuteRange)
+        refreshesAntigravity = try container.decode(.refreshesAntigravity, or: defaults.refreshesAntigravity)
+        antigravityRefreshMinutes = try container.decode(
+            .antigravityRefreshMinutes, or: defaults.antigravityRefreshMinutes
+        ).clamped(to: UsageRefresh.minuteRange)
     }
 
     // MARK: Blocks
@@ -252,6 +268,11 @@ public struct AIUsageSettings: Codable, Hashable, Sendable {
     /// The OpenCode refresh interval in minutes, when this widget shows an OpenCode block and opted in.
     public var openCodeRefreshMinutesIfOptedIn: Int? {
         shownProviders.contains(.openCode) && refreshesOpenCode ? openCodeRefreshMinutes : nil
+    }
+
+    /// The Antigravity refresh interval in minutes, when this widget shows an Antigravity block and opted in.
+    public var antigravityRefreshMinutesIfOptedIn: Int? {
+        shownProviders.contains(.antigravity) && refreshesAntigravity ? antigravityRefreshMinutes : nil
     }
 
     // MARK: Accounts
