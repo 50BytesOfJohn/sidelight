@@ -12,6 +12,7 @@ extension AccountProvider {
         case .runware: "photo.stack"
         case .openCode: "terminal"
         case .gitHub: "arrow.triangle.pull"
+        case .antigravity: "sparkles"
         }
     }
 
@@ -25,6 +26,7 @@ extension AccountProvider {
         case .runware: .pink
         case .openCode: .blue
         case .gitHub: .green
+        case .antigravity: .indigo
         }
     }
 
@@ -36,7 +38,7 @@ extension AccountProvider {
         case .runware: "Runware API key"
         case .openCode: "OpenCode API key"
         case .gitHub: "Personal access token"
-        case .claudeCode, .codex, .cursor: "Key"
+        case .claudeCode, .codex, .cursor, .antigravity: "Key"
         }
     }
 
@@ -57,7 +59,7 @@ extension AccountProvider {
             "A classic token with the repo, read:org and notifications scopes, or a fine-grained one that can read "
                 + "pull requests, issues and notifications. Sidelight only reads with it. With the GitHub CLI signed "
                 + "in, you don't need one."
-        case .claudeCode, .codex, .cursor:
+        case .claudeCode, .codex, .cursor, .antigravity:
             ""
         }
     }
@@ -71,7 +73,7 @@ extension AccountProvider {
         case .runware: ("Create an API key", URL(string: "https://my.runware.ai/keys")!)
         case .openCode: ("Create an API key", URL(string: "https://opencode.ai/console")!)
         case .gitHub: ("Create a token", GitHubAPI.tokenWebsite)
-        case .claudeCode, .codex, .cursor: nil
+        case .claudeCode, .codex, .cursor, .antigravity: nil
         }
     }
 
@@ -86,6 +88,7 @@ extension AccountProvider {
         case .codex: "Managed by Codex"
         case .cursor: "Managed by Cursor"
         case .gitHub: "Managed by the GitHub CLI (gh)"
+        case .antigravity: "Managed by the Antigravity CLI (agy)"
         }
     }
 
@@ -102,6 +105,7 @@ extension AccountProvider {
         case .cursor: "Open Cursor and sign in."
         case .openCode: "Run opencode auth login, or add an API key in Settings, under Accounts."
         case .gitHub: "Run gh auth login, or add a token in Settings, under Accounts."
+        case .antigravity: "Run agy login in Terminal to sign in with your Google account."
         }
     }
 }
@@ -277,7 +281,7 @@ struct AccountKeySheet: View {
             return await openCode.checkKey(key).map {
                 $0 == .rejected(status: 401) ? "OpenCode didn't accept the key." : "\($0.title). \($0.advice)"
             }
-        case .claudeCode, .codex, .cursor:
+        case .claudeCode, .codex, .cursor, .antigravity:
             return "\(provider.title) signs in on its own."
         }
     }

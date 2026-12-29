@@ -291,7 +291,7 @@ public struct ServiceDemand: Equatable, Sendable {
                 case .codex: .codex
                 case .claudeCode: .claudeCode
                 case .cursor: .cursor
-                case .openCode: nil
+                case .openCode, .antigravity: nil
                 }
             return kinds.contains(.aiUsage) || (kind.map { kinds.contains($0) } ?? false)
         }
@@ -344,14 +344,20 @@ public struct UsageServiceDemand: Equatable, Sendable {
     public var providers: Set<AIUsageProvider> = []
     /// `nil` when no widget opted in to fetching from Cursor.
     public var cursorRefreshMinutes: Int?
+    /// `nil` when no widget opted in to fetching from Antigravity.
+    public var antigravityRefreshMinutes: Int?
 
-    public init(providers: Set<AIUsageProvider> = [], cursorRefreshMinutes: Int? = nil) {
+    public init(
+        providers: Set<AIUsageProvider> = [], cursorRefreshMinutes: Int? = nil, antigravityRefreshMinutes: Int? = nil
+    ) {
         self.providers = providers
         self.cursorRefreshMinutes = cursorRefreshMinutes
+        self.antigravityRefreshMinutes = antigravityRefreshMinutes
     }
 
     public init(widgets: some Sequence<WidgetInstance>) {
         var cursorMinutes: [Int] = []
+        var antigravityMinutes: [Int] = []
         for widget in widgets {
             switch widget.settings {
             case .codex:
@@ -364,12 +370,14 @@ public struct UsageServiceDemand: Equatable, Sendable {
             case .aiUsage(let settings):
                 providers.formUnion(settings.shownProviders)
                 cursorMinutes += [settings.cursorRefreshMinutesIfOptedIn].compactMap(\.self)
+                antigravityMinutes += [settings.antigravityRefreshMinutesIfOptedIn].compactMap(\.self)
             case .clock, .calendar, .nowPlaying, .claudeSessions, .codexSessions, .system, .noodleComputer, .railway,
                 .agentSessions, .openRouter, .stash, .awake, .docker, .appLauncher, .runware, .battery, .gitHub:
                 break
             }
         }
         cursorRefreshMinutes = cursorMinutes.min()
+        antigravityRefreshMinutes = antigravityMinutes.min()
     }
 }
 

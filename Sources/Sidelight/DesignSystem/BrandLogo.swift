@@ -58,6 +58,43 @@ struct ProviderLogo: View {
     }
 }
 
+/// An AI Usage provider's mark: its bundled logo when it has one, or an SF Symbol otherwise.
+struct AIUsageProviderLogo: View {
+    let provider: AIUsageProvider
+    let size: CGFloat
+
+    var body: some View {
+        if let asset = provider.logoAsset {
+            BrandLogos.artwork(asset, size: size)
+        } else {
+            Image(systemName: provider.systemImage)
+                .font(.system(size: size * 0.85, weight: .semibold))
+                .foregroundStyle(.indigo)
+                .frame(width: size, height: size)
+                .accessibilityHidden(true)
+        }
+    }
+}
+
+extension AIUsageProvider {
+    var logoAsset: String? {
+        switch self {
+        case .codex: AgentProvider.codex.logoAsset
+        case .claudeCode: AgentProvider.claudeCode.logoAsset
+        case .cursor: AgentProvider.cursor.logoAsset
+        case .openCode: AgentProvider.openCode.logoAsset
+        case .antigravity: nil
+        }
+    }
+
+    var systemImage: String {
+        switch self {
+        case .antigravity: "sparkles"
+        case .codex, .claudeCode, .cursor, .openCode: "gauge.with.dots.needle.67percent"
+        }
+    }
+}
+
 extension AgentProvider {
     /// The image set in `ProviderLogos.xcassets`; the same artwork the AI Usage widget shows.
     var logoAsset: String {

@@ -474,3 +474,78 @@ extension OpenCodeBudget {
         return "Console budget: \(spent.formatted(format)) of \(limit.formatted(format)) spent."
     }
 }
+
+// MARK: - Antigravity
+
+extension AIUsageSummary {
+    /// Antigravity's model quota groups (such as Gemini models and third-party Claude/GPT models), each with its
+    /// 5-hour and weekly limits as `agy usage --json` reports them.
+    ///
+    /// - Parameters:
+    ///   - isConnected: This widget opted in to fetching from Antigravity. Without it, it runs nothing.
+    ///   - isStale: The service's own judgement: a fetch failed since, or it's long overdue.
+    public static func antigravity(
+        isConnected: Bool, usage: AntigravityUsage?, problem: AntigravityFetchProblem?, isStale: Bool, now: Date
+    ) -> AIUsageSummary {
+        var summary = AIUsageSummary(provider: .antigravity, status: .loading("Fetching Antigravity usage…"))
+        guard isConnected else {
+            summary.status = .setup(
+                title: "Not connected", detail: "Turn on Fetch usage from Antigravity in this widget's settings.")
+            return summary
+        }
+        guard let usage else {
+            if let problem {
+                summary.status =
+                    problem.needsSignIn
+                    ? .setup(title: problem.title, detail: problem.advice)
+                    : problem == .apiKeyUnsupported
+                        ? .noLimits(title: problem.title, detail: problem.advice)
+                        : .failed(title: problem.title, detail: problem.advice)
+            }
+            return summary
+        }
+
+        summary.capturedAt = usage.fetchedAt
+        summary.freshness = isStale ? .stale : .live
+        summary.source = "agy usage"
+        let hasMultipleGroups = usage.groups.count > 1
+        summary.limits = usage.groups.flatMap { group in
+            let prefix = hasMultipleGroups ? antigravityGroupPrefix(group.name) : nil
+            return group.buckets.map { bucket in
+                let title = prefix.map { "\($0.title) \(bucket.windowKind.title)" } ?? bucket.windowKind.title
+                let shortTitle =
+                    prefix.map { "\($0.short) \(bucket.windowKind.shortTitle)" } ?? bucket.windowKind.shortTitle
+                let explanation = [group.description, bucket.description]
+                    .compactMap(\.self)
+                    .filter { !$0.isEmpty }
+                    .joined(separator: "\n")
+                return AIUsageLimit(
+                    id: "antigravity.\(bucket.id)", title: title, shortTitle: shortTitle, window: bucket.window,
+                    segments: bucket.windowKind.segments, startsWithNextMessage: true,
+                    explanation: explanation.isEmpty ? nil : explanation)
+            }
+        }
+        if summary.limits.isEmpty {
+            summary.status = .noLimits(
+                title: "No quotas reported", detail: "Antigravity sent no usage buckets for this account.")
+        } else {
+            summary.status = .limits
+        }
+
+        if isStale, let problem {
+            summary.notice = Notice("\(problem.title). \(problem.advice)", severity: .warning)
+        }
+        return summary
+    }
+
+    private static func antigravityGroupPrefix(_ groupName: String) -> (title: String, short: String) {
+        let lower = groupName.lowercased()
+        if lower.contains("gemini") { return ("Gemini", "Gem") }
+        if lower.contains("claude") || lower.contains("gpt") || lower.contains("third") {
+            return ("Claude/GPT", "3P")
+        }
+        let firstWord = groupName.split(separator: " ").first.map(String.init) ?? groupName
+        let short = String(firstWord.prefix(3))
+        return (firstWord, short)
+    }
+}

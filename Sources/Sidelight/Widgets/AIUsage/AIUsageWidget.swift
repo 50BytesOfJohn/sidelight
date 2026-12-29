@@ -7,7 +7,7 @@ extension WidgetMetadata {
         title: "AI Usage",
         systemImage: "gauge.with.dots.needle.67percent",
         tint: .indigo,
-        summary: "Codex, Claude, Cursor and OpenCode limits together",
+        summary: "Codex, Claude, Cursor, OpenCode and Antigravity limits together",
         details: "Each agent's limit closest to running out, or a meter for each of its limits, as that agent "
             + "reports them, and when they reset. Agents measure different things over different windows, so "
             + "Sidelight doesn't add them up. Built from blocks: one per agent, or one per account to watch several "
@@ -16,23 +16,14 @@ extension WidgetMetadata {
 }
 
 extension AIUsageProvider {
-    /// The provider's own widget supplies its display name; OpenCode has no widget of its own.
+    /// The provider's own widget supplies its display name; OpenCode and Antigravity have no widget of their own.
     var title: String {
         switch self {
         case .codex: WidgetKind.codex.metadata.title
         case .claudeCode: WidgetKind.claudeCode.metadata.title
         case .cursor: WidgetKind.cursor.metadata.title
         case .openCode: "OpenCode"
-        }
-    }
-
-    /// The same agent, as the sessions widgets know it.
-    var agent: AgentProvider {
-        switch self {
-        case .codex: .codex
-        case .claudeCode: .claudeCode
-        case .cursor: .cursor
-        case .openCode: .openCode
+        case .antigravity: "Antigravity"
         }
     }
 
@@ -43,6 +34,7 @@ extension AIUsageProvider {
         case .claudeCode: "Claude"
         case .cursor: "Cursor"
         case .openCode: "OpenCode"
+        case .antigravity: "AGY"
         }
     }
 }
@@ -85,6 +77,7 @@ struct AIUsageWidgetView: View {
     @Environment(ClaudeCodeService.self) private var claude
     @Environment(CursorService.self) private var cursor
     @Environment(OpenCodeUsageService.self) private var openCode
+    @Environment(AntigravityUsageService.self) private var antigravity
     @Environment(AccountStore.self) private var accounts
 
     var body: some View {
@@ -116,6 +109,10 @@ struct AIUsageWidgetView: View {
                 isStale: cursor.isStale(at: now), now: now)
         case .openCode:
             openCodeSummary(account: options.account, at: now)
+        case .antigravity:
+            .antigravity(
+                isConnected: settings.refreshesAntigravity, usage: antigravity.usage, problem: antigravity.problem,
+                isStale: antigravity.isStale(at: now), now: now)
         }
     }
 
@@ -215,7 +212,7 @@ struct AIUsageView: View {
         let lead = summary.status == .limits ? summary.lead(at: now) : nil
         return VStack(alignment: .leading, spacing: 5) {
             HStack(alignment: .center, spacing: 6) {
-                ProviderLogo(provider: row.provider.agent, size: 16)
+                AIUsageProviderLogo(provider: row.provider, size: 16)
                 // Shortens, then drops the window's name, then the age, before the block's name gives way.
                 ViewThatFits(in: .horizontal) {
                     regularTitle(row, window: lead?.title, showsAge: true)
@@ -328,7 +325,7 @@ struct AIUsageView: View {
         _ summary: AIUsageSummary, lead: AIUsageLimit?, title: String?, suffix: Bool
     ) -> some View {
         HStack(spacing: 5) {
-            ProviderLogo(provider: summary.provider.agent, size: 14)
+            AIUsageProviderLogo(provider: summary.provider, size: 14)
             if let title {
                 Text(title).font(.system(size: 10.5, weight: .semibold)).lineLimit(1)
             }
@@ -383,7 +380,7 @@ struct AIUsageView: View {
                 glanceLabel(label, size: 8)
             }
             HStack(spacing: 3) {
-                ProviderLogo(provider: row.provider.agent, size: 13)
+                AIUsageProviderLogo(provider: row.provider, size: 13)
                     .opacity(lead == nil ? 0.6 : 1)
                 if let lead {
                     glancePercent(lead, summary: summary, size: 11.5)
@@ -415,7 +412,7 @@ struct AIUsageView: View {
         let summary = row.summary
         let lead = summary.status == .limits ? summary.lead(at: now) : nil
         return HStack(spacing: 5) {
-            ProviderLogo(provider: row.provider.agent, size: 16)
+            AIUsageProviderLogo(provider: row.provider, size: 16)
                 .opacity(lead == nil ? 0.6 : 1)
             if let lead {
                 VStack(alignment: .leading, spacing: 0) {
@@ -466,7 +463,7 @@ struct AIUsageView: View {
         let summary = row.summary
         return VStack(alignment: .leading, spacing: 6) {
             HStack(alignment: .center, spacing: 6) {
-                ProviderLogo(provider: row.provider.agent, size: 16)
+                AIUsageProviderLogo(provider: row.provider, size: 16)
                 // Drops the reading first, as `compactHeader` does, then the age.
                 ViewThatFits(in: .horizontal) {
                     eachLimitTitle(row, showsAge: true, suffix: true)
@@ -517,7 +514,7 @@ struct AIUsageView: View {
 
     private func eachLimitCompactHeader(_ summary: AIUsageSummary, title: String?, suffix: Bool) -> some View {
         HStack(spacing: 5) {
-            ProviderLogo(provider: summary.provider.agent, size: 14)
+            AIUsageProviderLogo(provider: summary.provider, size: 14)
             if let title {
                 Text(title).font(.system(size: 10.5, weight: .semibold)).lineLimit(1)
             }
@@ -594,7 +591,7 @@ struct AIUsageView: View {
             if let label = row.label {
                 glanceLabel(label, size: 8)
             }
-            ProviderLogo(provider: row.provider.agent, size: 13)
+            AIUsageProviderLogo(provider: row.provider, size: 13)
             ForEach(summary.shownLimits(.eachLimit, at: now)) { limit in
                 VStack(spacing: 2) {
                     HStack(alignment: .firstTextBaseline, spacing: 2) {
@@ -617,7 +614,7 @@ struct AIUsageView: View {
         let limits = summary.shownLimits(.eachLimit, at: now)
         let size: CGFloat = limits.count > 1 ? 10 : 12.5
         return HStack(spacing: 5) {
-            ProviderLogo(provider: row.provider.agent, size: 16)
+            AIUsageProviderLogo(provider: row.provider, size: 16)
             if let label = row.label {
                 glanceLabel(label, size: 9)
             }
@@ -656,7 +653,7 @@ struct AIUsageView: View {
         let lead = summary.status == .limits ? summary.lead(at: now) : nil
         let size: CGFloat = compact ? 10 : 11
         return HStack(spacing: 5) {
-            ProviderLogo(provider: row.provider.agent, size: compact ? 12 : 13)
+            AIUsageProviderLogo(provider: row.provider, size: compact ? 12 : 13)
                 .opacity(lead == nil ? 0.6 : 1)
             ViewThatFits(in: .horizontal) {
                 lineContent(summary, lead: lead, title: row.title, countdown: true, size: size)
@@ -703,7 +700,7 @@ struct AIUsageView: View {
         let lead = summary.status == .limits ? summary.lead(at: now) : nil
         let size: CGFloat = compact ? 10 : 11
         return HStack(spacing: 5) {
-            ProviderLogo(provider: row.provider.agent, size: compact ? 12 : 13)
+            AIUsageProviderLogo(provider: row.provider, size: compact ? 12 : 13)
                 .opacity(lead == nil ? 0.6 : 1)
             ViewThatFits(in: .horizontal) {
                 tideContent(summary, lead: lead, title: row.title, countdown: true, size: size)

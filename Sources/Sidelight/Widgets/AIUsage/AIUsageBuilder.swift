@@ -4,9 +4,9 @@ import SwiftUI
 extension AIUsageBlock: DescribedBlock {
     var title: String { provider.title }
 
-    var systemImage: String { "gauge.with.dots.needle.67percent" }
+    var systemImage: String { provider.systemImage }
 
-    var logo: String? { provider.agent.logoAsset }
+    var logo: String? { provider.logoAsset }
 
     var blurb: String { provider.blurb }
 }
@@ -19,6 +19,7 @@ extension AIUsageProvider {
         case .claudeCode: "A Claude account's session and weekly limits. Add one per account."
         case .cursor: "Your Cursor plan's included usage over the billing cycle."
         case .openCode: "OpenCode Go's 5-hour, weekly and monthly limits, and Console budgets. Add one per account."
+        case .antigravity: "Your Google Antigravity plan's 5-hour and weekly model quotas, via agy."
         }
     }
 }
@@ -47,8 +48,8 @@ extension AIUsageSettings: BlockBuiltWidget {
 
     static let addableBlocks = AIUsageProvider.allCases.map { provider in
         AddableBlock(
-            id: provider.rawValue, title: provider.title, systemImage: "gauge.with.dots.needle.67percent",
-            logo: provider.agent.logoAsset)
+            id: provider.rawValue, title: provider.title, systemImage: provider.systemImage,
+            logo: provider.logoAsset)
     }
 
     mutating func addBlock(_ id: AddableBlock.ID) -> AIUsageBlock? {
@@ -107,6 +108,8 @@ extension AIUsageBlockVariant {
             "A meter for each of your plan's usage pools, always in the same order."
         case (.eachLimit, .openCode):
             "A meter for Go's 5 hours, week and month, then one for each budget, always in that order."
+        case (.eachLimit, .antigravity):
+            "A meter for each model group's 5-hour and weekly quota, always in the same order."
         case (.line, _):
             "The closest limit on a single line, with a hairline meter and when it resets. The smallest look, for "
                 + "keeping many agents or accounts in view."
@@ -164,6 +167,10 @@ private struct AIUsageWidgetOptions: View {
         if has(.openCode) {
             OpenCodeFetchPicker(isOn: $settings.refreshesOpenCode, minutes: $settings.openCodeRefreshMinutes)
         }
+        if has(.antigravity) {
+            AntigravityFetchPicker(
+                isOn: $settings.refreshesAntigravity, minutes: $settings.antigravityRefreshMinutes)
+        }
     }
 
     /// Whether any block, shown or hidden, shows `provider`.
@@ -211,6 +218,13 @@ private struct AIUsageBlockOptionsEditor: View {
             } else {
                 SettingsCaption(
                     "OpenCode keeps no usage on this Mac. Turn on Fetch usage from OpenCode in the widget.")
+            }
+        case .antigravity:
+            if settings.refreshesAntigravity {
+                AntigravityFetchStatus()
+            } else {
+                SettingsCaption(
+                    "Turn on Fetch usage from Antigravity in the widget to read quotas via agy usage.")
             }
         }
     }

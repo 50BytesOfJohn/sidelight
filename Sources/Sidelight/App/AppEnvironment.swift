@@ -16,6 +16,8 @@ struct AppEnvironment {
     let cursor: CursorService
     /// OpenCode Console workspaces' limits, for AI Usage widgets showing OpenCode.
     let openCodeUsage: OpenCodeUsageService
+    /// Google Antigravity model quotas, via `agy usage --json`, for AI Usage widgets showing Antigravity.
+    let antigravityUsage: AntigravityUsageService
     let nowPlaying: NowPlayingService
     let claudeSessions: ClaudeSessionsService
     let codexSessions: CodexSessionsService
@@ -61,7 +63,8 @@ extension AppEnvironment {
     /// Every service that runs only while a widget needs it.
     var dataServices: [any DataService] {
         [
-            calendar, codex, claudeCode, cursor, openCodeUsage, nowPlaying, claudeSessions, codexSessions, cursorChats,
+            calendar, codex, claudeCode, cursor, openCodeUsage, antigravityUsage, nowPlaying, claudeSessions,
+            codexSessions, cursorChats,
             openCodeSessions, systemStats, noodleComputer, railway, openRouter, runware, docker, appLauncher, battery,
             gitHub,
         ]
@@ -73,6 +76,7 @@ extension AppEnvironment {
         case .claudeCode: claudeCode
         case .cursor: cursor
         case .openCode: openCodeUsage
+        case .antigravity: antigravityUsage
         }
     }
 
@@ -98,6 +102,7 @@ extension View {
             .environment(app.claudeCode)
             .environment(app.cursor)
             .environment(app.openCodeUsage)
+            .environment(app.antigravityUsage)
             .environment(app.nowPlaying)
             .environment(app.claudeSessions)
             .environment(app.codexSessions)

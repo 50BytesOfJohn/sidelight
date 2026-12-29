@@ -10,6 +10,7 @@ public enum AccountProvider: String, Codable, CodingKeyRepresentable, CaseIterab
     case runware
     case openCode
     case gitHub
+    case antigravity
 
     public var id: Self { self }
 
@@ -24,6 +25,7 @@ public enum AccountProvider: String, Codable, CodingKeyRepresentable, CaseIterab
         case .runware: "Runware"
         case .openCode: "OpenCode"
         case .gitHub: "GitHub"
+        case .antigravity: "Antigravity"
         }
     }
 
@@ -31,7 +33,7 @@ public enum AccountProvider: String, Codable, CodingKeyRepresentable, CaseIterab
     public var acceptsKeys: Bool {
         switch self {
         case .openRouter, .railway, .runware, .openCode, .gitHub: true
-        case .claudeCode, .codex, .cursor: false
+        case .claudeCode, .codex, .cursor, .antigravity: false
         }
     }
 
@@ -40,7 +42,7 @@ public enum AccountProvider: String, Codable, CodingKeyRepresentable, CaseIterab
     public var acceptsAppProfiles: Bool {
         switch self {
         case .claudeCode: true
-        case .openRouter, .railway, .codex, .cursor, .runware, .openCode, .gitHub: false
+        case .openRouter, .railway, .codex, .cursor, .runware, .openCode, .gitHub, .antigravity: false
         }
     }
 
@@ -58,6 +60,7 @@ public enum AccountProvider: String, Codable, CodingKeyRepresentable, CaseIterab
         case .runware: Account(id: .runwareCLI, provider: self, name: "Runware CLI", kind: .appSignIn)
         case .openCode: Account(id: .openCodeCLI, provider: self, name: "OpenCode", kind: .appSignIn)
         case .gitHub: Account(id: .gitHubCLI, provider: self, name: "GitHub CLI", kind: .appSignIn)
+        case .antigravity: Account(id: .antigravityCLI, provider: self, name: "Antigravity CLI", kind: .appSignIn)
         }
     }
 
@@ -66,7 +69,7 @@ public enum AccountProvider: String, Codable, CodingKeyRepresentable, CaseIterab
     public var prefersSignedInAppSignIn: Bool {
         switch self {
         case .railway, .runware, .openCode, .gitHub: true
-        case .openRouter, .claudeCode, .codex, .cursor: false
+        case .openRouter, .claudeCode, .codex, .cursor, .antigravity: false
         }
     }
 }
@@ -116,6 +119,7 @@ public struct AccountID: RawRepresentable, Codable, Hashable, Comparable, Sendab
     public static let runwareCLI = AccountID(rawValue: "runware.cli")
     public static let openCodeCLI = AccountID(rawValue: "openCode.cli")
     public static let gitHubCLI = AccountID(rawValue: "gitHub.cli")
+    public static let antigravityCLI = AccountID(rawValue: "antigravity.cli")
 }
 
 /// One identity at one provider.
